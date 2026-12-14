@@ -19,24 +19,18 @@ import (
 	"sync/atomic"
 )
 
-// rng is the shared LCG state, accessed via atomic CAS.
-var rng atomic.Uint64
+// rng is a monotonically increasing 64-bit counter accessed via atomic add.
+var rng uint64 = 1
 
-func init() {
-	rng.Store(1)
-}
-
-// NextRandom is a thread-safe linear congruential generator (rand.Intn).
-// It uses CAS on a global state so concurrent calls produce independent values.
-// For hot paths, prefer [NewThreadRNG] + (*ThreadRNG).Next() to avoid CAS contention.
+// NextRandom returns a pseudo-random int in [0, value). It atomically increments
+// a global counter and mixes the bits for distribution. No CAS, no spin — O(1).
 func NextRandom(value int) int {
-	for {
-		old := rng.Load()
-		next := old*25214903917 + 11
-		if rng.CompareAndSwap(old, next) {
-			return int(next % uint64(value))
-		}
-	}
+	r := atomic.AddUint64(&rng, 1) - 1 // unique monotonically increasing values
+	// mix high-order bits into low-order bits so % on small ranges is uniform
+	r ^= r >> 33
+	r *= 0xff51afd7ed558ccd
+	r ^= r >> 33
+	return int(r % uint64(value))
 }
 
 // ThreadRNG is a per-goroutine LCG that avoids any synchronization.
@@ -45,7 +39,7 @@ type ThreadRNG struct{ state uint64 }
 // NewThreadRNG creates an independent RNG seeded from the global counter so
 // different goroutines never share the same initial state.
 func NewThreadRNG() *ThreadRNG {
-	seed := rng.Load() // read current global state as seed
+	seed := atomic.AddUint64(&rng, 1) - 1 // read-and-increment global counter
 	if seed == 0 {
 		seed = 1
 	}
