@@ -41,14 +41,17 @@ type Cooccurrence struct {
 }
 
 func New(typ CountType) (*Cooccurrence, error) {
+	return NewWithCapacity(typ, 0)
+}
+
+// NewWithCapacity creates a Cooccurrence map with a pre-allocated bucket array.
+// The capacity hint lets Go skip intermediate resizes as pairs are added.
+func NewWithCapacity(typ CountType, capacity int) (*Cooccurrence, error) {
 	if typ != Increment && typ != Proximity {
 		return nil, invalidCountTypeError(typ)
 	}
-	return &Cooccurrence{
-		typ: typ,
-
-		ma: make(map[uint64]float64),
-	}, nil
+	m := make(map[uint64]float64, capacity)
+	return &Cooccurrence{typ: typ, ma: m}, nil
 }
 
 func (c *Cooccurrence) EncodedMatrix() map[uint64]float64 {

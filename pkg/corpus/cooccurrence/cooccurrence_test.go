@@ -31,3 +31,36 @@ func TestCooccurrenceWithInvalidCountType(t *testing.T) {
 	_, err := New(CountType("invalid type"))
 	assert.Error(t, err)
 }
+
+func TestCooccurrenceNewWithCapacity(t *testing.T) {
+	capacity := 1000
+	pw, err := NewWithCapacity(Increment, capacity)
+	assert.NoError(t, err)
+
+	// Add more entries than initial capacity to verify growth works.
+	for i := 0; i < capacity+500; i++ {
+		assert.NoError(t, pw.Add(i, i+1))
+	}
+
+	// Verify all pairs were recorded.
+	m := pw.EncodedMatrix()
+	assert.Equal(t, capacity+500, len(m))
+}
+
+func TestCooccurrenceMergeLocalWithCapacity(t *testing.T) {
+	capacity := 100
+	target, err := NewWithCapacity(Increment, capacity)
+	assert.NoError(t, err)
+
+	// Simulate local maps from workers.
+	local1 := map[uint64]float64{1: 2.5, 2: 3.7}
+	local2 := map[uint64]float64{2: 1.3, 3: 4.1}
+
+	target.MergeLocal(local1)
+	target.MergeLocal(local2)
+
+	m := target.EncodedMatrix()
+	assert.Equal(t, 2.5, m[1])
+	assert.Equal(t, 5.0, m[2]) // 3.7 + 1.3
+	assert.Equal(t, 4.1, m[3])
+}

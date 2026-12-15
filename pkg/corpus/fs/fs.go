@@ -123,7 +123,8 @@ func (c *Corpus) Load(with *corpus.WithCooccurrence, verbose *verbose.Verbose, l
 
 	if with != nil {
 		var err error
-		c.cooc, err = co.New(with.CountType)
+		cap := c.maxLen * with.Window
+		c.cooc, err = co.NewWithCapacity(with.CountType, cap)
 		if err != nil {
 			return err
 		}

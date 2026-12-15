@@ -62,7 +62,10 @@ func BuildParallel(cooc *Cooccurrence, idoc []int, typ CountType, window int) {
 		wg.Add(1)
 		go func(s, e int) {
 			defer wg.Done()
-			m := make(map[uint64]float64)
+			// Estimate unique bigrams per worker: each of the (e-s) start
+			// positions produces at most window neighbours.
+			cap := (e - s) * window
+			m := make(map[uint64]float64, cap)
 			for i := s; i < e; i++ {
 				for j := i + 1; j < n && j <= i+window; j++ {
 					enc := encode.EncodeBigram(uint64(idoc[i]), uint64(idoc[j]))
