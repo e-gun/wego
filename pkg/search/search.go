@@ -91,7 +91,7 @@ func (s *Searcher) SearchInternal(word string, k int) (Neighbors, error) {
 	return neighbors, nil
 }
 
-func (s *Searcher) SearchVector(query []float64, k int) (Neighbors, error) {
+func (s *Searcher) SearchVector(query []float32, k int) (Neighbors, error) {
 	return s.Search(embedding.Embedding{
 		Vector: query,
 		Norm:   embutil.Norm(query),

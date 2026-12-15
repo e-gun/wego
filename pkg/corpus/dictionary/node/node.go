@@ -20,7 +20,7 @@ type Node struct {
 	Val    int
 
 	Code   int
-	Vector []float64
+	Vector []float32
 }
 
 func (n *Node) GetPath(depth int) []*Node {

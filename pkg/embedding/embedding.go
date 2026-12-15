@@ -28,8 +28,8 @@ import (
 type Embedding struct {
 	Word   string
 	Dim    int
-	Vector []float64
-	Norm   float64
+	Vector []float32
+	Norm   float64 // keep norm as float64 for precision in cosine similarity
 }
 
 func (e Embedding) Validate() error {
@@ -114,13 +114,13 @@ func parseLine(line string) (Embedding, error) {
 	vector := slice[1:]
 	dim := len(vector)
 
-	vec := make([]float64, dim)
+	vec := make([]float32, dim)
 	for k, elem := range vector {
-		val, err := strconv.ParseFloat(elem, 64)
+		val, err := strconv.ParseFloat(elem, 32)
 		if err != nil {
 			return Embedding{}, err
 		}
-		vec[k] = val
+		vec[k] = float32(val)
 	}
 	return Embedding{
 		Word:   word,

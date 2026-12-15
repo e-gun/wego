@@ -24,7 +24,7 @@ import (
 )
 
 type optimizer interface {
-	optim(id int, lr float64, ctx, tmp []float64)
+	optim(id int, lr float64, ctx, tmp []float32)
 }
 
 type negativeSampling struct {
@@ -38,9 +38,9 @@ func newNegativeSampling(dic *dictionary.Dictionary, opts Options) optimizer {
 		ctx: matrix.New(
 			dic.Len(),
 			opts.Dim,
-			func(_ int, vec []float64) {
+			func(_ int, vec []float32) {
 				for i := 0; i < opts.Dim; i++ {
-					vec[i] = (rand.Float64() - 0.5) / float64(opts.Dim)
+					vec[i] = float32((rand.Float64() - 0.5) / float64(opts.Dim))
 				}
 			},
 		),
@@ -52,7 +52,7 @@ func newNegativeSampling(dic *dictionary.Dictionary, opts Options) optimizer {
 func (opt *negativeSampling) optim(
 	id int,
 	lr float64,
-	ctx, tmp []float64,
+	ctx, tmp []float32,
 ) {
 	var (
 		label  int
@@ -73,7 +73,7 @@ func (opt *negativeSampling) optim(
 		rnd := opt.ctx.Slice(picked)
 		var inner float64
 		for i := 0; i < dim; i++ {
-			inner += rnd[i] * ctx[i]
+			inner += float64(rnd[i]) * float64(ctx[i])
 		}
 		var g float64
 		if inner <= -opt.sigtable.maxExp {
@@ -84,8 +84,8 @@ func (opt *negativeSampling) optim(
 			g = (float64(label) - opt.sigtable.sigmoid(inner)) * lr
 		}
 		for i := 0; i < dim; i++ {
-			tmp[i] += g * rnd[i]
-			rnd[i] += g * ctx[i]
+			tmp[i] += float32(g * float64(rnd[i]))
+			rnd[i] += float32(g * float64(ctx[i]))
 		}
 	}
 }
@@ -107,7 +107,7 @@ func newHierarchicalSoftmax(dic *dictionary.Dictionary, opts Options) optimizer 
 func (opt *hierarchicalSoftmax) optim(
 	id int,
 	lr float64,
-	ctx, tmp []float64,
+	ctx, tmp []float32,
 ) {
 	path := opt.nodeset[id].GetPath(opt.maxDepth)
 	for i := 0; i < len(path)-1; i++ {
@@ -115,15 +115,15 @@ func (opt *hierarchicalSoftmax) optim(
 		childCode := path[i+1].Code
 		var inner float64
 		for j := 0; j < len(p.Vector); j++ {
-			inner += ctx[j] * p.Vector[j]
+			inner += float64(p.Vector[j]) * float64(ctx[j])
 		}
 		if inner <= -opt.sigtable.maxExp || inner >= opt.sigtable.maxExp {
 			return
 		}
 		g := (1.0 - float64(childCode) - opt.sigtable.sigmoid(inner)) * lr
 		for j := 0; j < len(p.Vector); j++ {
-			tmp[j] += g * p.Vector[j]
-			p.Vector[j] += g * ctx[j]
+			tmp[j] += float32(g * float64(p.Vector[j]))
+			p.Vector[j] += float32(g * float64(ctx[j]))
 		}
 	}
 }

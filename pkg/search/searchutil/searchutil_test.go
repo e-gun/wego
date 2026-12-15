@@ -25,14 +25,14 @@ import (
 func TestCosine(t *testing.T) {
 	testCases := []struct {
 		name   string
-		v1     []float64
-		v2     []float64
+		v1     []float32
+		v2     []float32
 		expect float64
 	}{
 		{
 			name:   "cosine",
-			v1:     []float64{1, 1, 1, 1, 0, 0},
-			v2:     []float64{1, 1, 0, 0, 1, 1},
+			v1:     []float32{1, 1, 1, 1, 0, 0},
+			v2:     []float32{1, 1, 0, 0, 1, 1},
 			expect: 0.5,
 		},
 	}

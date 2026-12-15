@@ -18,10 +18,10 @@ import (
 	"math"
 )
 
-func Norm(vec []float64) float64 {
+func Norm(vec []float32) float64 {
 	var n float64
 	for _, v := range vec {
-		n += v * v
+		n += float64(v) * float64(v)
 	}
 	return math.Sqrt(n)
 }

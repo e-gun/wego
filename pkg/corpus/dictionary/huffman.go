@@ -38,7 +38,7 @@ func (d *Dictionary) HuffnamTree(dim int) []*node.Node {
 		left, right := nodes[0], nodes[1]
 		merged := &node.Node{
 			Val:    left.Val + right.Val,
-			Vector: make([]float64, dim),
+			Vector: make([]float32, dim),
 		}
 		left.Code, right.Code = 0, 1
 		left.Parent, right.Parent = merged, merged

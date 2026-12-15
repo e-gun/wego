@@ -110,8 +110,8 @@ func (cb *cbow) dowith(
 	doc []int,
 	pos int,
 	param *matrix.Matrix,
-	agg, tmp []float64,
-	fn func(ctx, agg, tmp []float64),
+	agg, tmp []float32,
+	fn func(ctx, agg, tmp []float32),
 ) {
 	del := modelutil.NextRandom(cb.window)
 	for a := del; a < cb.window*2+1-del; a++ {
@@ -128,13 +128,13 @@ func (cb *cbow) dowith(
 	}
 }
 
-func (cb *cbow) aggregate(ctx, agg, _ []float64) {
+func (cb *cbow) aggregate(ctx, agg, _ []float32) {
 	for i := 0; i < len(ctx); i++ {
 		agg[i] += ctx[i]
 	}
 }
 
-func (cb *cbow) update(ctx, _, tmp []float64) {
+func (cb *cbow) update(ctx, _, tmp []float32) {
 	for i := 0; i < len(ctx); i++ {
 		ctx[i] += tmp[i]
 	}

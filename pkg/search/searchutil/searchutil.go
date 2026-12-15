@@ -14,13 +14,13 @@
 
 package searchutil
 
-func Cosine(v1, v2 []float64, n1, n2 float64) float64 {
+func Cosine(v1, v2 []float32, n1, n2 float64) float64 {
 	if n1 == 0 || n2 == 0 {
 		return 0
 	}
 	var dot float64
 	for i := range v1 {
-		dot += v1[i] * v2[i]
+		dot += float64(v1[i]) * float64(v2[i])
 	}
 	return dot / n1 / n2
 }

@@ -80,8 +80,8 @@ func TestParseLine(t *testing.T) {
 			expected: Embedding{
 				Word:   "apple",
 				Dim:    5,
-				Vector: []float64{1, 1, 1, 1, 1},
-				Norm:   embutil.Norm([]float64{1, 1, 1, 1, 1}),
+				Vector: []float32{1, 1, 1, 1, 1},
+				Norm:   embutil.Norm([]float32{1, 1, 1, 1, 1}),
 			},
 		},
 	}

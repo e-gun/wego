@@ -105,9 +105,9 @@ func (l *lexvec) OriginalTrain(r io.ReadSeeker) error {
 	l.param = matrix.New(
 		dic.Len()*2,
 		dim,
-		func(_ int, vec []float64) {
+		func(_ int, vec []float32) {
 			for i := 0; i < dim; i++ {
-				vec[i] = (rand.Float64() - 0.5) / float64(dim)
+				vec[i] = float32((rand.Float64() - 0.5) / float64(dim))
 			}
 		},
 	)
@@ -238,16 +238,18 @@ func (l *lexvec) trainOne(doc []int, pos int, items map[uint64]float64) {
 }
 
 func (l *lexvec) update(l1, l2 int, f float64) {
+	v1 := l.param.Slice(l1)
+	v2 := l.param.Slice(l2)
 	var diff float64
 	for i := 0; i < l.opts.Dim; i++ {
-		diff += l.param.Slice(l1)[i] * l.param.Slice(l2)[i]
+		diff += float64(v1[i]) * float64(v2[i])
 	}
 	diff = (diff - f) * l.currentlr.Load()
 	for i := 0; i < l.opts.Dim; i++ {
-		t1 := diff * l.param.Slice(l2)[i]
-		t2 := diff * l.param.Slice(l1)[i]
-		l.param.Slice(l1)[i] -= t1
-		l.param.Slice(l2)[i] -= t2
+		t1 := diff * float64(v2[i])
+		t2 := diff * float64(v1[i])
+		v1[i] -= float32(t1)
+		v2[i] -= float32(t2)
 	}
 }
 
@@ -285,7 +287,7 @@ func (l *lexvec) WordVector(typ vector.Type) *matrix.Matrix {
 	dic := l.corpus.Dictionary()
 	if typ == vector.Agg {
 		mat = matrix.New(dic.Len(), l.opts.Dim,
-			func(row int, vec []float64) {
+			func(row int, vec []float32) {
 				for i := 0; i < l.opts.Dim; i++ {
 					vec[i] = l.param.Slice(row)[i]
 				}
@@ -294,7 +296,7 @@ func (l *lexvec) WordVector(typ vector.Type) *matrix.Matrix {
 	} else {
 		dic := l.corpus.Dictionary()
 		mat = matrix.New(dic.Len(), l.opts.Dim,
-			func(row int, vec []float64) {
+			func(row int, vec []float32) {
 				for i := 0; i < l.opts.Dim; i++ {
 					vec[i] = l.param.Slice(row)[i] + l.param.Slice(row + dic.Len())[i]
 				}
@@ -351,9 +353,9 @@ func (l *lexvec) Train(r io.ReadSeeker) error {
 	l.param = matrix.New(
 		dic.Len()*2,
 		dim,
-		func(_ int, vec []float64) {
+		func(_ int, vec []float32) {
 			for i := 0; i < dim; i++ {
-				vec[i] = (rand.Float64() - 0.5) / float64(dim)
+				vec[i] = float32((rand.Float64() - 0.5) / float64(dim))
 			}
 		},
 	)

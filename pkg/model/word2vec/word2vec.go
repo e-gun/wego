@@ -100,9 +100,9 @@ func (w *word2vec) OriginalTrain(r io.ReadSeeker) error {
 	w.param = matrix.New(
 		dic.Len(),
 		dim,
-		func(_ int, vec []float64) {
+		func(_ int, vec []float32) {
 			for i := 0; i < dim; i++ {
-				vec[i] = (rand.Float64() - 0.5) / float64(dim)
+				vec[i] = float32((rand.Float64() - 0.5) / float64(dim))
 			}
 		},
 	)
@@ -259,7 +259,7 @@ func (w *word2vec) WordVector(typ vector.Type) *matrix.Matrix {
 	ng, ok := w.optimizer.(*negativeSampling)
 	if typ == vector.Agg && ok {
 		mat = matrix.New(dic.Len(), w.opts.Dim,
-			func(row int, vec []float64) {
+			func(row int, vec []float32) {
 				for i := 0; i < w.opts.Dim; i++ {
 					vec[i] = w.param.Slice(row)[i] + ng.ctx.Slice(row)[i]
 				}
@@ -267,7 +267,7 @@ func (w *word2vec) WordVector(typ vector.Type) *matrix.Matrix {
 		)
 	} else {
 		mat = matrix.New(dic.Len(), w.opts.Dim,
-			func(row int, vec []float64) {
+			func(row int, vec []float32) {
 				for i := 0; i < w.opts.Dim; i++ {
 					vec[i] = w.param.Slice(row)[i]
 				}
@@ -318,9 +318,9 @@ func (w *word2vec) Train(r io.ReadSeeker) error {
 	w.param = matrix.New(
 		dic.Len(),
 		dim,
-		func(_ int, vec []float64) {
+		func(_ int, vec []float32) {
 			for i := 0; i < dim; i++ {
-				vec[i] = (rand.Float64() - 0.5) / float64(dim)
+				vec[i] = float32((rand.Float64() - 0.5) / float64(dim))
 			}
 		},
 	)

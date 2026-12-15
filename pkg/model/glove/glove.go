@@ -94,9 +94,9 @@ func (g *glove) OriginalTrain(r io.ReadSeeker) error {
 	g.param = matrix.New(
 		dic.Len()*2,
 		dimAndBias,
-		func(_ int, vec []float64) {
+		func(_ int, vec []float32) {
 			for i := 0; i < dim+1; i++ {
-				vec[i] = rand.Float64() / float64(dim)
+				vec[i] = float32(rand.Float64() / float64(dim))
 			}
 		},
 	)
@@ -197,7 +197,7 @@ func (g *glove) WordVector(typ vector.Type) *matrix.Matrix {
 	dic := g.corpus.Dictionary()
 	if typ == vector.Agg {
 		mat = matrix.New(dic.Len(), g.opts.Dim,
-			func(row int, vec []float64) {
+			func(row int, vec []float32) {
 				for i := 0; i < g.opts.Dim; i++ {
 					vec[i] = g.param.Slice(row)[i]
 				}
@@ -205,7 +205,7 @@ func (g *glove) WordVector(typ vector.Type) *matrix.Matrix {
 		)
 	} else {
 		mat = matrix.New(dic.Len(), g.opts.Dim,
-			func(row int, vec []float64) {
+			func(row int, vec []float32) {
 				for i := 0; i < g.opts.Dim; i++ {
 					vec[i] = g.param.Slice(row)[i] + g.param.Slice(row + dic.Len())[i]
 				}
@@ -263,9 +263,9 @@ func (g *glove) Train(r io.ReadSeeker) error {
 	g.param = matrix.New(
 		dic.Len()*2,
 		dimAndBias,
-		func(_ int, vec []float64) {
+		func(_ int, vec []float32) {
 			for i := 0; i < dim+1; i++ {
-				vec[i] = rand.Float64() / float64(dim)
+				vec[i] = float32(rand.Float64() / float64(dim))
 			}
 		},
 	)

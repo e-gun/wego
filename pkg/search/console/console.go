@@ -34,7 +34,7 @@ type searchparams struct {
 
 type searchcursor struct {
 	w1, w2 string
-	vector []float64
+	vector []float32
 }
 
 type Console struct {
@@ -52,7 +52,7 @@ func New(searcher *search.Searcher, k int) (*Console, error) {
 		State:    liner.NewLiner(),
 		searcher: searcher,
 		cursor: &searchcursor{
-			vector: make([]float64, searcher.Items[0].Dim),
+			vector: make([]float32, searcher.Items[0].Dim),
 		},
 		params: &searchparams{
 			dim: searcher.Items[0].Dim,
@@ -85,7 +85,7 @@ func (c *Console) eval(l string) error {
 	defer func() {
 		c.cursor.w1 = ""
 		c.cursor.w2 = ""
-		c.cursor.vector = make([]float64, c.params.dim)
+		c.cursor.vector = make([]float32, c.params.dim)
 	}()
 
 	expr, err := parser.ParseExpr(l)
@@ -161,7 +161,7 @@ func (c *Console) evalAsEmbedding(expr ast.Expr) (embedding.Embedding, error) {
 	return vi, nil
 }
 
-func arithmetic(v1 []float64, op token.Token, v2 []float64) ([]float64, error) {
+func arithmetic(v1 []float32, op token.Token, v2 []float32) ([]float32, error) {
 	switch op {
 	case token.ADD:
 		return add(v1, v2)

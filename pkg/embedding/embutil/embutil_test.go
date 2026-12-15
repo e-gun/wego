@@ -23,12 +23,12 @@ import (
 func TestNorm(t *testing.T) {
 	testCases := []struct {
 		name   string
-		vec    []float64
+		vec    []float32
 		expect float64
 	}{
 		{
 			name:   "norm",
-			vec:    []float64{1, 1, 1, 1, 0, 0},
+			vec:    []float32{1, 1, 1, 1, 0, 0},
 			expect: 2.,
 		},
 	}

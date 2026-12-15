@@ -42,26 +42,26 @@ func TestSearchInternal(t *testing.T) {
 				{
 					Word:   "apple",
 					Dim:    5,
-					Vector: []float64{1, 1, 1, 1, 1},
-					Norm:   embutil.Norm([]float64{1, 1, 1, 1, 1}),
+					Vector: []float32{1, 1, 1, 1, 1},
+					Norm:   embutil.Norm([]float32{1, 1, 1, 1, 1}),
 				},
 				{
 					Word:   "banana",
 					Dim:    5,
-					Vector: []float64{1, 1, 1, 1, 1},
-					Norm:   embutil.Norm([]float64{1, 1, 1, 1, 1}),
+					Vector: []float32{1, 1, 1, 1, 1},
+					Norm:   embutil.Norm([]float32{1, 1, 1, 1, 1}),
 				},
 				{
 					Word:   "chocolate",
 					Dim:    5,
-					Vector: []float64{0, 0, 0, 0, 0},
-					Norm:   embutil.Norm([]float64{0, 0, 0, 0, 0}),
+					Vector: []float32{0, 0, 0, 0, 0},
+					Norm:   embutil.Norm([]float32{0, 0, 0, 0, 0}),
 				},
 				{
 					Word:   "dragon",
 					Dim:    5,
-					Vector: []float64{-1, -1, -1, -1, -1},
-					Norm:   embutil.Norm([]float64{-1, -1, -1, -1, -1}),
+					Vector: []float32{-1, -1, -1, -1, -1},
+					Norm:   embutil.Norm([]float32{-1, -1, -1, -1, -1}),
 				},
 			},
 			args: args{
@@ -89,7 +89,7 @@ func TestSearchInternal(t *testing.T) {
 
 func TestSearchVector(t *testing.T) {
 	type args struct {
-		query []float64
+		query []float32
 		k     int
 	}
 
@@ -105,30 +105,30 @@ func TestSearchVector(t *testing.T) {
 				{
 					Word:   "apple",
 					Dim:    5,
-					Vector: []float64{1, 1, 1, 1, 1},
-					Norm:   embutil.Norm([]float64{1, 1, 1, 1, 1}),
+					Vector: []float32{1, 1, 1, 1, 1},
+					Norm:   embutil.Norm([]float32{1, 1, 1, 1, 1}),
 				},
 				{
 					Word:   "banana",
 					Dim:    5,
-					Vector: []float64{1, 1, 1, 1, 1},
-					Norm:   embutil.Norm([]float64{1, 1, 1, 1, 1}),
+					Vector: []float32{1, 1, 1, 1, 1},
+					Norm:   embutil.Norm([]float32{1, 1, 1, 1, 1}),
 				},
 				{
 					Word:   "chocolate",
 					Dim:    5,
-					Vector: []float64{0, 0, 0, 0, 0},
-					Norm:   embutil.Norm([]float64{0, 0, 0, 0, 0}),
+					Vector: []float32{0, 0, 0, 0, 0},
+					Norm:   embutil.Norm([]float32{0, 0, 0, 0, 0}),
 				},
 				{
 					Word:   "dragon",
 					Dim:    5,
-					Vector: []float64{-1, -1, -1, -1, -1},
-					Norm:   embutil.Norm([]float64{-1, -1, -1, -1, -1}),
+					Vector: []float32{-1, -1, -1, -1, -1},
+					Norm:   embutil.Norm([]float32{-1, -1, -1, -1, -1}),
 				},
 			},
 			args: args{
-				query: []float64{-1, -1, -1, -1, -1},
+				query: []float32{-1, -1, -1, -1, -1},
 				k:     1,
 			},
 			expect: Neighbors{

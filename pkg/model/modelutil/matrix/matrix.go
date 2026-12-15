@@ -20,16 +20,16 @@ import (
 )
 
 type Matrix struct {
-	array []float64
+	array []float32
 	row   int
 	col   int
 }
 
 const parallelInitThreshold = 100 // rows at which to use goroutines
 
-func New(row, col int, fn func(int, []float64)) *Matrix {
+func New(row, col int, fn func(int, []float32)) *Matrix {
 	mat := &Matrix{
-		array: make([]float64, row*col),
+		array: make([]float32, row*col),
 		row:   row,
 		col:   col,
 	}
@@ -78,7 +78,7 @@ func (m *Matrix) Col() int {
 	return m.col
 }
 
-func (m *Matrix) Slice(id int) []float64 {
+func (m *Matrix) Slice(id int) []float32 {
 	start := m.startIndex(id)
 	return m.array[start : start+m.col]
 }

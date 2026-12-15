@@ -21,9 +21,9 @@ import (
 )
 
 func TestNewSmallMatrixSequential(t *testing.T) {
-	m := matrix.New(10, 5, func(row int, vec []float64) {
+	m := matrix.New(10, 5, func(row int, vec []float32) {
 		for j := range vec {
-			vec[j] = float64(row*10 + j)
+			vec[j] = float32(row*10 + j)
 		}
 	})
 
@@ -34,7 +34,7 @@ func TestNewSmallMatrixSequential(t *testing.T) {
 	for i := 0; i < 10; i++ {
 		row := m.Slice(i)
 		for j := 0; j < 5; j++ {
-			want := float64(i*10 + j)
+			want := float32(i*10 + j)
 			if row[j] != want {
 				t.Errorf("row %d col %d: got %f, want %f", i, j, row[j], want)
 			}
@@ -45,9 +45,9 @@ func TestNewSmallMatrixSequential(t *testing.T) {
 func TestNewLargeMatrixParallel(t *testing.T) {
 	const rows, cols = 2000, 100 // well above parallelInitThreshold
 
-	m := matrix.New(rows, cols, func(row int, vec []float64) {
+	m := matrix.New(rows, cols, func(row int, vec []float32) {
 		for j := range vec {
-			vec[j] = float64(row*cols + j)
+			vec[j] = float32(row*cols + j)
 		}
 	})
 
@@ -58,7 +58,7 @@ func TestNewLargeMatrixParallel(t *testing.T) {
 	for i := 0; i < rows; i++ {
 		row := m.Slice(i)
 		for j := 0; j < cols; j++ {
-			want := float64(i*cols + j)
+			want := float32(i*cols + j)
 			if row[j] != want {
 				t.Errorf("row %d col %d: got %f, want %f", i, j, row[j], want)
 			}

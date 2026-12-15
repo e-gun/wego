@@ -18,35 +18,35 @@ import (
 	"github.com/pkg/errors"
 )
 
-type Operator func(float64, float64) float64
+type Operator func(float32, float32) float32
 
-func elementWise(v1, v2 []float64, op Operator) ([]float64, error) {
+func elementWise(v1, v2 []float32, op Operator) ([]float32, error) {
 	if len(v1) != len(v2) {
 		return nil, errors.Errorf("Both lengths of vector must be the same, got %d and %d", len(v1), len(v2))
 	}
-	v := make([]float64, len(v1))
+	v := make([]float32, len(v1))
 	for i := 0; i < len(v1); i++ {
 		v[i] = op(v1[i], v2[i])
 	}
 	return v, nil
 }
 
-func add(v1, v2 []float64) ([]float64, error) {
+func add(v1, v2 []float32) ([]float32, error) {
 	return elementWise(v1, v2, addOp())
 }
 
 func addOp() Operator {
-	return Operator(func(x, y float64) float64 {
+	return Operator(func(x, y float32) float32 {
 		return x + y
 	})
 }
 
-func sub(v1, v2 []float64) ([]float64, error) {
+func sub(v1, v2 []float32) ([]float32, error) {
 	return elementWise(v1, v2, subOp())
 }
 
 func subOp() Operator {
-	return Operator(func(x, y float64) float64 {
+	return Operator(func(x, y float32) float32 {
 		return x - y
 	})
 }

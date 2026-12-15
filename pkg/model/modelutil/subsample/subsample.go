@@ -22,20 +22,20 @@ import (
 )
 
 type Subsampler struct {
-	samples []float64
+	samples []float32
 }
 
 func New(
 	dic *dictionary.Dictionary,
 	threshold float64,
 ) *Subsampler {
-	samples := make([]float64, dic.Len())
+	samples := make([]float32, dic.Len())
 	for i := 0; i < dic.Len(); i++ {
 		z := 1. - math.Sqrt(threshold/float64(dic.IDFreq(i)))
 		if z < 0 {
 			z = 0
 		}
-		samples[i] = z
+		samples[i] = float32(z)
 	}
 	return &Subsampler{
 		samples: samples,
@@ -45,7 +45,7 @@ func New(
 func (s *Subsampler) Trial(id int) bool {
 	bernoulliTrial := rand.Float64()
 	var ok bool
-	if s.samples[id] > bernoulliTrial {
+	if float64(s.samples[id]) > bernoulliTrial {
 		ok = true
 	}
 	return ok
