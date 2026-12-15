@@ -30,17 +30,13 @@ type mod interface {
 }
 
 type skipGram struct {
-	ch     chan []float64
+	pool   *modelutil.VectorPool
 	window int
 }
 
 func newSkipGram(opts Options) mod {
-	ch := make(chan []float64, opts.Goroutines)
-	for i := 0; i < opts.Goroutines; i++ {
-		ch <- make([]float64, opts.Dim)
-	}
 	return &skipGram{
-		ch:     ch,
+		pool:   modelutil.NewVectorPool(opts.Dim),
 		window: opts.Window,
 	}
 }
@@ -52,10 +48,8 @@ func (mod *skipGram) trainOne(
 	param *matrix.Matrix,
 	optimizer optimizer,
 ) {
-	tmp := <-mod.ch
-	defer func() {
-		mod.ch <- tmp
-	}()
+	tmp := mod.pool.Get()
+	defer mod.pool.Put(tmp)
 	del := modelutil.NextRandom(mod.window)
 	for a := del; a < mod.window*2+1-del; a++ {
 		if a == mod.window {
@@ -77,26 +71,15 @@ func (mod *skipGram) trainOne(
 	}
 }
 
-type cbowToken struct {
-	agg []float64
-	tmp []float64
-}
-
 type cbow struct {
-	ch     chan cbowToken
+	pool   *modelutil.VectorPool
 	window int
 }
 
 func newCbow(opts Options) mod {
-	ch := make(chan cbowToken, opts.Goroutines)
-	for i := 0; i < opts.Goroutines; i++ {
-		ch <- cbowToken{
-			agg: make([]float64, opts.Dim),
-			tmp: make([]float64, opts.Dim),
-		}
-	}
+	pool := modelutil.NewVectorPool(opts.Dim)
 	return &cbow{
-		ch:     ch,
+		pool:   pool,
 		window: opts.Window,
 	}
 }
@@ -108,12 +91,13 @@ func (cb *cbow) trainOne(
 	param *matrix.Matrix,
 	optimizer optimizer,
 ) {
-	token := <-cb.ch
-	agg, tmp := token.agg, token.tmp
+	agg := cb.pool.Get()
+	tmp := cb.pool.Get()
 	defer func() {
-		token := cbowToken{agg, tmp}
-		cb.ch <- token
+		cb.pool.Put(agg)
+		cb.pool.Put(tmp)
 	}()
+
 	for i := 0; i < len(agg); i++ {
 		agg[i], tmp[i] = 0, 0
 	}
