@@ -22,12 +22,21 @@ import (
 	"github.com/e-gun/wego/pkg/util/clock"
 )
 
+// item represents a single training example: a word pair (l1, l2), its logged
+// co-occurrence count f, and a weighting coefficient coef that down-weights
+// very frequent pairs.
 type item struct {
 	l1, l2 int
 	f      float64
 	coef   float64
 }
 
+// makeItems converts the raw co-occurrence matrix into training items.
+// For each bigram it computes the weighted coefficient:
+//
+//	coef = (f / xmax)^alpha  if f < xmax, else 1
+//
+// and stores log(f) as the target value for the GloVe objective.
 func (g *glove) makeItems(cooc *co.Cooccurrence) []item {
 	em := cooc.EncodedMatrix()
 	res, idx, clk := make([]item, len(em)), 0, clock.New()

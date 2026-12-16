@@ -12,6 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// Package dictionary maps words to integer IDs and tracks their frequencies.
+// It is the core vocabulary structure used by corpus implementations during text loading.
 package dictionary
 
 import (
@@ -20,6 +22,11 @@ import (
 	"github.com/e-gun/wego/pkg/corpus/dictionary/node"
 )
 
+// HuffnamTree builds a Huffman tree over the dictionary vocabulary using word frequencies as node weights.
+// The returned slice has one leaf node per vocabulary word (indexed by word ID).
+// Each internal node gets an embedding vector of the given dimension, and each edge
+// is labelled with Code 0 (left) or 1 (right), enabling hierarchical softmax during training.
+// If dim is zero, leaf nodes have no associated vector (only internal nodes do).
 func (d *Dictionary) HuffnamTree(dim int) []*node.Node {
 	nodes := make([]*node.Node, d.maxid)
 	set := make([]*node.Node, d.maxid)

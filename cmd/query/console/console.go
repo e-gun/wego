@@ -12,6 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// Package console provides a cobra command that launches the interactive
+// nearest-neighbor search console for exploring a pre-trained word-vector file.
 package console
 
 import (
@@ -31,6 +33,8 @@ var (
 	rank      int
 )
 
+// New builds the "console" sub-command with flags for the embedding file and
+// result count. After starting it reads user input on a REPL prompt.
 func New() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "console",
@@ -52,6 +56,8 @@ func fileExists(path string) bool {
 	return err == nil
 }
 
+// execute loads the embedding file, creates a Searcher, starts an interactive
+// Console backed by it, and runs the REPL loop.
 func execute() error {
 	if !fileExists(inputFile) {
 		return errors.Errorf("Not such a file %s", inputFile)

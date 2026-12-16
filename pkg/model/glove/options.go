@@ -11,6 +11,12 @@
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
+
+// Package glove implements the GloVe (Global Vectors for Word Representation)
+// algorithm. It factorizes a weighted co-occurrence matrix by minimizing the
+// difference between dot products of word pairs and their logged co-occurrence
+// counts, optionally with a bias term per word. Training uses either plain SGD
+// or AdaGrad optimization.
 package glove
 
 import (
@@ -21,11 +27,15 @@ import (
 	"github.com/spf13/cobra"
 )
 
+// SolverType selects the optimization algorithm for training: Stochastic (SGD) or AdaGrad.
 type SolverType = string
 
 const (
+	// Stochastic uses plain stochastic gradient descent with a fixed learning rate.
 	Stochastic SolverType = "sgd"
-	AdaGrad    SolverType = "adagrad"
+	// AdaGrad adapts the learning rate per parameter based on the history of gradients,
+	// typically converging more smoothly for sparse features.
+	AdaGrad SolverType = "adagrad"
 )
 
 var (
@@ -48,6 +58,7 @@ var (
 	defaultXmax               = 100
 )
 
+// Options holds all configurable parameters for a GloVe model.
 type Options struct {
 	Alpha              float64
 	BatchSize          int
@@ -68,6 +79,7 @@ type Options struct {
 	Xmax               int
 }
 
+// DefaultOptions returns an Options struct with recommended defaults for GloVe training.
 func DefaultOptions() Options {
 	return Options{
 		Alpha:              defaultAlpha,
@@ -90,6 +102,8 @@ func DefaultOptions() Options {
 	}
 }
 
+// LoadForCmd binds all GloVe options as flags on the given cobra command,
+// writing parsed values into opts. It is intended for CLI applications.
 func LoadForCmd(cmd *cobra.Command, opts *Options) {
 	cmd.Flags().Float64Var(&opts.Alpha, "alpha", defaultAlpha, "exponent of weighting function")
 	cmd.Flags().IntVar(&opts.BatchSize, "batch", defaultBatchSize, "batch size to train")
@@ -110,92 +124,112 @@ func LoadForCmd(cmd *cobra.Command, opts *Options) {
 	cmd.Flags().IntVar(&opts.Xmax, "xmax", defaultXmax, "specifying cutoff in weighting function")
 }
 
+// ModelOption is a functional option for configuring a GloVe model.
 type ModelOption func(*Options)
 
+// Alpha sets the exponent of the weighting function (0 < alpha <= 1).
 func Alpha(v float64) ModelOption {
 	return ModelOption(func(opts *Options) {
 		opts.Alpha = v
 	})
 }
 
+// BatchSize sets the batch size for disk-backed corpus training.
 func BatchSize(v int) ModelOption {
 	return ModelOption(func(opts *Options) {
 		opts.BatchSize = v
 	})
 }
 
+// DocInMemory configures the model to load the entire corpus into memory
+// before training, which is faster but requires more RAM.
 func DocInMemory() ModelOption {
 	return ModelOption(func(opts *Options) {
 		opts.DocInMemory = true
 	})
 }
 
+// Goroutines sets the number of parallel goroutines used during training.
 func Goroutines(v int) ModelOption {
 	return ModelOption(func(opts *Options) {
 		opts.Goroutines = v
 	})
 }
 
+// Dim sets the embedding vector dimension.
 func Dim(v int) ModelOption {
 	return ModelOption(func(opts *Options) {
 		opts.Dim = v
 	})
 }
 
+// Initlr sets the initial learning rate.
 func Initlr(v float64) ModelOption {
 	return ModelOption(func(opts *Options) {
 		opts.Initlr = v
 	})
 }
 
+// Iter sets the number of training epochs (passes over the corpus).
 func Iter(v int) ModelOption {
 	return ModelOption(func(opts *Options) {
 		opts.Iter = v
 	})
 }
 
+// MaxCount sets the upper frequency threshold: words appearing more than this
+// many times are excluded from the vocabulary. A value of -1 disables filtering.
 func MaxCount(v int) ModelOption {
 	return ModelOption(func(opts *Options) {
 		opts.MaxCount = v
 	})
 }
 
+// MinCount sets the lower frequency threshold: words appearing fewer than this
+// many times are excluded from the vocabulary.
 func MinCount(v int) ModelOption {
 	return ModelOption(func(opts *Options) {
 		opts.MinCount = v
 	})
 }
 
+// Solver sets the optimization algorithm (Stochastic or AdaGrad).
 func Solver(typ SolverType) ModelOption {
 	return ModelOption(func(opts *Options) {
 		opts.SolverType = typ
 	})
 }
 
+// SubsampleThreshold sets the threshold for subsampling frequent words.
 func SubsampleThreshold(v float64) ModelOption {
 	return ModelOption(func(opts *Options) {
 		opts.SubsampleThreshold = v
 	})
 }
 
+// ToLower normalizes all tokens to lowercase during corpus loading.
 func ToLower() ModelOption {
 	return ModelOption(func(opts *Options) {
 		opts.ToLower = true
 	})
 }
 
+// Verbose enables detailed progress output during training.
 func Verbose() ModelOption {
 	return ModelOption(func(opts *Options) {
 		opts.Verbose = true
 	})
 }
 
+// Window sets the context window size (number of words on each side of the target).
 func Window(v int) ModelOption {
 	return ModelOption(func(opts *Options) {
 		opts.Window = v
 	})
 }
 
+// Xmax sets the cutoff value in the GloVe weighting function. Co-occurrence
+// counts above xmax are capped to reduce the influence of very frequent pairs.
 func Xmax(v int) ModelOption {
 	return ModelOption(func(opts *Options) {
 		opts.Xmax = v

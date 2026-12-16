@@ -12,6 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// Package query provides a cobra command for finding the nearest neighbors of
+// a given word in a pre-trained embedding file using cosine similarity.
 package query
 
 import (
@@ -30,6 +32,8 @@ var (
 	rank      int
 )
 
+// New builds the "query" sub-command with flags for the embedding file and
+// result count, and expects a single word argument to search for.
 func New() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "query",
@@ -49,6 +53,9 @@ func fileExists(path string) bool {
 	return err == nil
 }
 
+// execute loads the embedding file, constructs a Searcher, runs an internal
+// nearest-neighbor lookup for the supplied word argument, and prints the top-K
+// results as a formatted table.
 func execute(args []string) error {
 	if !fileExists(inputFile) {
 		return errors.Errorf("Not such a file %s", inputFile)

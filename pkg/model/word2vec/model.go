@@ -19,6 +19,8 @@ import (
 	"github.com/e-gun/wego/pkg/model/modelutil/matrix"
 )
 
+// mod abstracts the training architecture so that Skip-gram and CBOW share
+// the same training loop in the outer word2vec struct.
 type mod interface {
 	trainOne(
 		doc []int,
@@ -29,6 +31,8 @@ type mod interface {
 	)
 }
 
+// skipGram implements the Skip-gram architecture: for each target word it
+// predicts every word in its context window independently.
 type skipGram struct {
 	pool   *modelutil.VectorPool
 	window int
@@ -71,6 +75,10 @@ func (mod *skipGram) trainOne(
 	}
 }
 
+// cbow implements the Continuous Bag-of-Words architecture: it averages the
+// context vectors within the window, then predicts the target word from that
+// aggregate. This makes each update faster than Skip-gram but typically yields
+// slightly less accurate embeddings for rare words.
 type cbow struct {
 	pool   *modelutil.VectorPool
 	window int

@@ -12,6 +12,9 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// Package vector provides utilities for saving word-vector matrices in a standard
+// plain-text format (one line per word: "word v1 v2 ... vn"). It also defines
+// Type constants that control whether aggregated or separate vectors are returned.
 package vector
 
 import (
@@ -26,17 +29,27 @@ import (
 	"github.com/pkg/errors"
 )
 
+// InvalidTypeError returns an error describing the invalid vector type and the
+// accepted values (Single, Agg). It is used by models to validate caller input.
 func InvalidTypeError(typ Type) error {
 	return errors.Errorf("invalid vector type: %s not in %s|%s", typ, Single, Agg)
 }
 
+// Type indicates which word vectors a model should return when queried.
 type Type = string
 
 const (
+	// Single returns only one of the parameter matrices per word.
 	Single Type = "single"
-	Agg    Type = "agg"
+	// Agg returns combined/merged vectors. The exact semantics depend on the model:
+	// for Word2Vec with Negative Sampling it sums input + context vectors;
+	// for GloVe and LexVec it typically returns only the input-side vectors.
+	Agg Type = "agg"
 )
 
+// Save writes the dictionary words paired with their vectors from mat into f in
+// a line-oriented plain-text format compatible with most NLP toolchains (e.g.,
+// gensim, fastText). Each line has the form: "word dim1 dim2 ... dimN".
 func Save(f io.Writer, dic *dictionary.Dictionary, mat *matrix.Matrix, verbose *verbose.Verbose, logBatch int) error {
 	if dic.Len() != mat.Row() {
 		return fmt.Errorf("different for length of dic and row of matrix: %d, %d", dic.Len(), mat.Row())

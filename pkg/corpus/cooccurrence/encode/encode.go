@@ -12,12 +12,17 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// Package encode provides fast encoding and decoding of word-pair bigrams into
+// a single uint64 key.  Each 32-bit half holds one word ID; pairs are normalised
+// so that the smaller ID occupies the lower half, ensuring order-independent lookups.
 package encode
 
 // data structure for co-occurrence mapping:
 // - https://blog.chewxy.com/2017/07/12/21-bits-english/
 
-// EncodeBigram creates id between two words.
+// EncodeBigram produces a deterministic uint64 key for an unordered pair of word IDs.
+// The smaller ID is always stored in the lower 32 bits so that (a, b) and (b, a)
+// produce the same key. Each word ID must fit in 32 bits (i.e., be less than 2^32).
 func EncodeBigram(l1, l2 uint64) uint64 {
 	if l1 < l2 {
 		return encode(l1, l2)
@@ -26,11 +31,15 @@ func EncodeBigram(l1, l2 uint64) uint64 {
 	}
 }
 
+// encode packs two 32-bit word IDs into a single uint64: the first argument
+// occupies bits 0–31 and the second occupies bits 32–63.
 func encode(l1, l2 uint64) uint64 {
 	return l1 | (l2 << 32)
 }
 
-// DecodeBigram reverts pair id to two word ids.
+// DecodeBigram reverses EncodeBigram, returning the two constituent word IDs.
+// The first return value is the smaller ID (originally stored in bits 0–31)
+// and the second is the larger ID (originally stored in bits 32–63).
 func DecodeBigram(pid uint64) (uint64, uint64) {
 	f := pid >> 32
 	return pid - (f << 32), f

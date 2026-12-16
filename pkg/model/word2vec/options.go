@@ -12,6 +12,10 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// Package word2vec implements the Word2Vec algorithm for learning word embeddings.
+// It supports both Skip-gram and CBOW model types with Negative Sampling and
+// Hierarchical Softmax optimizers. Training is parallelized across goroutines
+// with adaptive learning-rate decay.
 package word2vec
 
 import (
@@ -21,17 +25,27 @@ import (
 	"github.com/spf13/cobra"
 )
 
+// ModelType selects the training architecture: Cbow or SkipGram.
 type ModelType = string
 
 const (
-	Cbow     ModelType = "cbow"
+	// Cbow trains a Continuous Bag-of-Words model that predicts a target word
+	// from its surrounding context window.
+	Cbow ModelType = "cbow"
+	// SkipGram trains a Skip-gram model that predicts context words from a
+	// given target word, producing better embeddings for rare words.
 	SkipGram ModelType = "skipgram"
 )
 
+// OptimizerType selects the optimization strategy: NegativeSampling or HierarchicalSoftmax.
 type OptimizerType = string
 
 const (
-	NegativeSampling    OptimizerType = "ns"
+	// NegativeSampling trains by contrasting the true context word against a few
+	// randomly sampled negative examples, typically faster for large vocabularies.
+	NegativeSampling OptimizerType = "ns"
+	// HierarchicalSoftmax uses a Huffman tree over the vocabulary to reduce
+	// softmax computation from O(V) to O(log V).
 	HierarchicalSoftmax OptimizerType = "hs"
 )
 
@@ -57,6 +71,7 @@ var (
 	defaultWindow             = 5
 )
 
+// Options holds all configurable parameters for a Word2Vec model.
 type Options struct {
 	BatchSize          int
 	Dim                int
@@ -79,6 +94,7 @@ type Options struct {
 	Window             int
 }
 
+// DefaultOptions returns an Options struct with recommended defaults.
 func DefaultOptions() Options {
 	return Options{
 		BatchSize:          defaultBatchSize,
@@ -103,6 +119,8 @@ func DefaultOptions() Options {
 	}
 }
 
+// LoadForCmd binds all Word2Vec options as flags on the given cobra command,
+// writing parsed values into opts. It is intended for CLI applications.
 func LoadForCmd(cmd *cobra.Command, opts *Options) {
 	cmd.Flags().IntVar(&opts.BatchSize, "batch", defaultBatchSize, "batch size to train")
 	cmd.Flags().IntVarP(&opts.Dim, "dim", "d", defaultDim, "dimension for word vector")
@@ -125,116 +143,143 @@ func LoadForCmd(cmd *cobra.Command, opts *Options) {
 	cmd.Flags().IntVarP(&opts.Window, "window", "w", defaultWindow, "context window size")
 }
 
+// ModelOption is a functional option for configuring a Word2Vec model.
 type ModelOption func(*Options)
 
+// BatchSize sets the batch size for disk-backed (non-memory) corpus training.
 func BatchSize(v int) ModelOption {
 	return ModelOption(func(opts *Options) {
 		opts.BatchSize = v
 	})
 }
 
+// DocInMemory configures the model to load the entire corpus into memory
+// before training, which is faster but requires more RAM.
 func DocInMemory() ModelOption {
 	return ModelOption(func(opts *Options) {
 		opts.DocInMemory = true
 	})
 }
 
+// Goroutines sets the number of parallel goroutines used during training.
 func Goroutines(v int) ModelOption {
 	return ModelOption(func(opts *Options) {
 		opts.Goroutines = v
 	})
 }
 
+// Dim sets the embedding vector dimension.
 func Dim(v int) ModelOption {
 	return ModelOption(func(opts *Options) {
 		opts.Dim = v
 	})
 }
 
+// Initlr sets the initial learning rate at the start of training.
 func Initlr(v float64) ModelOption {
 	return ModelOption(func(opts *Options) {
 		opts.Initlr = v
 	})
 }
 
+// Iter sets the number of training epochs (passes over the corpus).
 func Iter(v int) ModelOption {
 	return ModelOption(func(opts *Options) {
 		opts.Iter = v
 	})
 }
 
+// LogBatch sets the interval (in words) at which progress is logged.
 func LogBatch(v int) ModelOption {
 	return ModelOption(func(opts *Options) {
 		opts.LogBatch = v
 	})
 }
 
+// MaxCount sets the upper frequency threshold: words appearing more than this
+// many times are excluded from the vocabulary. A value of -1 disables filtering.
 func MaxCount(v int) ModelOption {
 	return ModelOption(func(opts *Options) {
 		opts.MaxCount = v
 	})
 }
 
+// MaxDepth limits the number of nodes traversed in the Huffman tree per update
+// for Hierarchical Softmax. A value of 0 means traverse the full root-to-leaf path.
 func MaxDepth(v int) ModelOption {
 	return ModelOption(func(opts *Options) {
 		opts.MaxDepth = v
 	})
 }
 
+// MinCount sets the lower frequency threshold: words appearing fewer than this
+// many times are excluded from the vocabulary.
 func MinCount(v int) ModelOption {
 	return ModelOption(func(opts *Options) {
 		opts.MinCount = v
 	})
 }
 
+// MinLR sets the floor for the learning rate during decay.
 func MinLR(v float64) ModelOption {
 	return ModelOption(func(opts *Options) {
 		opts.MinLR = v
 	})
 }
 
+// Model sets the training architecture (Cbow or SkipGram).
 func Model(typ ModelType) ModelOption {
 	return ModelOption(func(opts *Options) {
 		opts.ModelType = typ
 	})
 }
 
+// NegativeSampleSize sets the number of negative samples drawn per positive
+// example when using the Negative Sampling optimizer.
 func NegativeSampleSize(v int) ModelOption {
 	return ModelOption(func(opts *Options) {
 		opts.NegativeSampleSize = v
 	})
 }
 
+// Optimizer sets the optimization strategy (NegativeSampling or HierarchicalSoftmax).
 func Optimizer(typ OptimizerType) ModelOption {
 	return ModelOption(func(opts *Options) {
 		opts.OptimizerType = typ
 	})
 }
 
+// SubsampleThreshold sets the threshold for subsampling frequent words.
+// Words with frequency above this value may be randomly dropped during training
+// to reduce bias toward common tokens.
 func SubsampleThreshold(v float64) ModelOption {
 	return ModelOption(func(opts *Options) {
 		opts.SubsampleThreshold = v
 	})
 }
 
+// ToLower normalizes all tokens to lowercase during corpus loading.
 func ToLower() ModelOption {
 	return ModelOption(func(opts *Options) {
 		opts.ToLower = true
 	})
 }
 
+// UpdateLRBatch sets the interval (in words) at which the learning rate is updated.
 func UpdateLRBatch(v int) ModelOption {
 	return ModelOption(func(opts *Options) {
 		opts.UpdateLRBatch = v
 	})
 }
 
+// Verbose enables detailed progress output during training.
 func Verbose() ModelOption {
 	return ModelOption(func(opts *Options) {
 		opts.Verbose = true
 	})
 }
 
+// Window sets the context window size (number of words on each side of the target).
 func Window(v int) ModelOption {
 	return ModelOption(func(opts *Options) {
 		opts.Window = v

@@ -12,6 +12,9 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// Package modelutil provides shared utilities for model training, including
+// thread-safe random number generation, index partitioning across goroutines,
+// atomic training counters, and pooled vector allocations to reduce GC pressure.
 package modelutil
 
 import (
@@ -52,7 +55,9 @@ func (r *ThreadRNG) Next(value int) int {
 	return int(r.state % uint64(value))
 }
 
-// IndexPerThread creates interval of indices per thread.
+// IndexPerThread divides dataSize elements into threadSize contiguous intervals.
+// It returns a slice of length threadSize+1 where indexPerThread[i] is the start
+// offset for goroutine i and indexPerThread[threadSize] equals dataSize.
 func IndexPerThread(threadSize, dataSize int) []int {
 	indexPerThread := make([]int, threadSize+1)
 	indexPerThread[0] = 0

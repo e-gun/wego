@@ -12,8 +12,15 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// Package searchutil provides low-level similarity computations used by the
+// nearest-neighbor search routines. Pre-computed norms are accepted as arguments
+// to avoid redundant L2 norm calculations when scoring many vector pairs.
 package searchutil
 
+// Cosine computes the cosine similarity between two float32 vectors given their
+// pre-computed L2 norms n1 and n2. A zero norm returns 0 rather than producing
+// a division-by-zero error. The result ranges from -1 (opposite) through 0
+// (orthogonal) to +1 (identical direction).
 func Cosine(v1, v2 []float32, n1, n2 float64) float64 {
 	if n1 == 0 || n2 == 0 {
 		return 0

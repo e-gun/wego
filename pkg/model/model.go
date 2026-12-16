@@ -12,6 +12,9 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// Package model defines the common interfaces that all word-embedding models
+// must implement. It provides a uniform API for training models on a corpus,
+// saving trained vectors, and retrieving word-vector matrices.
 package model
 
 import (
@@ -22,6 +25,10 @@ import (
 	"github.com/e-gun/wego/pkg/model/modelutil/vector"
 )
 
+// Model is the core interface for a word-embedding model.
+// Implementations train on a corpus, save vectors in a standard format,
+// and expose the resulting word-vector matrix. Reporter provides progress
+// updates through channels (iteration count and status messages).
 type Model interface {
 	Train(io.ReadSeeker) error
 	Save(io.Writer, vector.Type) error
@@ -29,6 +36,8 @@ type Model interface {
 	Reporter(chan int, chan string)
 }
 
+// ModelWithCtx extends Model with context support for cancellation.
+// InsertContext sets a context that can be used to interrupt training early.
 type ModelWithCtx interface {
 	Train(io.ReadSeeker) error
 	Save(io.Writer, vector.Type) error

@@ -12,6 +12,9 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// Package matrix provides a float32 matrix backed by a flat slice, with row-major
+// layout and parallel initialization for large matrices. It is used throughout
+// the model packages to store word vectors and optimizer state.
 package matrix
 
 import (
@@ -19,14 +22,19 @@ import (
 	"sync"
 )
 
+const parallelInitThreshold = 100 // rows at which to use goroutines
+
+// Matrix is a float32 matrix stored as a flat row-major slice.
+// It supports efficient per-row access via Slice and parallel construction.
 type Matrix struct {
 	array []float32
 	row   int
 	col   int
 }
 
-const parallelInitThreshold = 100 // rows at which to use goroutines
-
+// New creates a row × col matrix, initializing each row with fn(rowID, slice).
+// When row exceeds parallelInitThreshold, initialization is split across
+// runtime.NumCPU() goroutines for speed.
 func New(row, col int, fn func(int, []float32)) *Matrix {
 	mat := &Matrix{
 		array: make([]float32, row*col),
@@ -70,14 +78,18 @@ func (m *Matrix) startIndex(id int) int {
 	return id * m.col
 }
 
+// Row returns the number of rows in the matrix.
 func (m *Matrix) Row() int {
 	return m.row
 }
 
+// Col returns the number of columns in the matrix.
 func (m *Matrix) Col() int {
 	return m.col
 }
 
+// Slice returns a slice representing the given row. The caller may modify it;
+// changes are reflected directly in the backing array.
 func (m *Matrix) Slice(id int) []float32 {
 	start := m.startIndex(id)
 	return m.array[start : start+m.col]

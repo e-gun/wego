@@ -23,10 +23,14 @@ import (
 	"github.com/e-gun/wego/pkg/model/modelutil/matrix"
 )
 
+// optimizer defines the gradient-update step for a (target, context) pair.
 type optimizer interface {
 	optim(id int, lr float64, ctx, tmp []float32)
 }
 
+// negativeSampling implements Negative Sampling optimization. It maintains a
+// separate context-vector matrix and updates both the target's gradient (tmp)
+// and the sampled vectors using sigmoid-weighted errors.
 type negativeSampling struct {
 	ctx        *matrix.Matrix
 	sigtable   *sigmoidTable
@@ -90,6 +94,9 @@ func (opt *negativeSampling) optim(
 	}
 }
 
+// hierarchicalSoftmax implements Hierarchical Softmax optimization using a
+// Huffman tree over the vocabulary. It traverses from root to leaf, updating
+// internal node vectors along the path.
 type hierarchicalSoftmax struct {
 	sigtable *sigmoidTable
 	nodeset  []*node.Node

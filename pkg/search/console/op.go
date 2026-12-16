@@ -18,8 +18,12 @@ import (
 	"github.com/pkg/errors"
 )
 
+// Operator is a binary function applied element-wise to pairs of float32 values
+// during vector arithmetic in the interactive console.
 type Operator func(float32, float32) float32
 
+// elementWise applies an Operator to each corresponding pair of elements in two
+// equally-sized vectors and returns the result as a new slice.
 func elementWise(v1, v2 []float32, op Operator) ([]float32, error) {
 	if len(v1) != len(v2) {
 		return nil, errors.Errorf("Both lengths of vector must be the same, got %d and %d", len(v1), len(v2))

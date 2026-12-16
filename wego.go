@@ -27,6 +27,9 @@ import (
 	"github.com/e-gun/wego/cmd/query/console"
 )
 
+// main constructs the wego CLI root command and registers all subcommands:
+// word2vec, glove, lexvec, query, and console. Running wego without a
+// sub-command prints usage help listing the available commands.
 func main() {
 	word2vec := word2vec.New()
 	glove := glove.New()

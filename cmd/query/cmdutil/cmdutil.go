@@ -12,6 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// Package cmdutil holds shared CLI flag bindings for query commands.
 package cmdutil
 
 import (
@@ -23,10 +24,12 @@ const (
 	defaultRank      = 10
 )
 
+// AddInputFlags registers the --input (-i) flag pointing at a pre-trained word-vector file.
 func AddInputFlags(cmd *cobra.Command, input *string) {
 	cmd.Flags().StringVarP(input, "input", "i", defaultInputFile, "input file path for trained word vector")
 }
 
+// AddRankFlags registers the --rank (-r) flag controlling how many neighbors to return.
 func AddRankFlags(cmd *cobra.Command, rank *int) {
 	cmd.Flags().IntVarP(rank, "rank", "r", defaultRank, "how many similar words will be displayed")
 }

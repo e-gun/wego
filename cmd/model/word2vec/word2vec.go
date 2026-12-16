@@ -12,6 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// Package word2vec provides a cobra command for training Word2Vec models
+// (Continuous Bag-of-Words and Skip-gram variants) on a tokenized corpus.
 package word2vec
 
 import (
@@ -34,6 +36,8 @@ var (
 	vectorType vector.Type
 )
 
+// New builds the "word2vec" sub-command wired up with training options and
+// shared input/output/profiling flags.
 func New() *cobra.Command {
 	var opts word2vec.Options
 	cmd := &cobra.Command{
@@ -57,6 +61,10 @@ func fileExists(path string) bool {
 	return err == nil
 }
 
+// execute runs the training pipeline: opens the input corpus, constructs a
+// Word2Vec model with the supplied options, trains it, and saves the resulting
+// word vectors to the output file. When profiling is enabled a cpu.prof file
+// is emitted alongside the vectors.
 func execute(opts word2vec.Options) error {
 	if prof {
 		f, err := os.Create("cpu.prof")

@@ -12,6 +12,11 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// Package lexvec implements the LexVec word-embedding algorithm, which combines
+// matrix factorization with window sampling and negative sampling to produce
+// improved word representations compared with standard Word2Vec. Training runs
+// in parallel across goroutines over configurable epochs, with optional context
+// support for early cancellation.
 package lexvec
 
 import (
@@ -63,6 +68,7 @@ type lexvec struct {
 	Ctx     context.Context
 }
 
+// New creates a LexVec model with defaults modified by the supplied functional options.
 func New(opts ...ModelOption) (model.ModelWithCtx, error) {
 	options := DefaultOptions()
 	for _, fn := range opts {
@@ -72,6 +78,7 @@ func New(opts ...ModelOption) (model.ModelWithCtx, error) {
 	return NewForOptions(options)
 }
 
+// NewForOptions creates a LexVec model from a fully populated Options struct.
 func NewForOptions(opts Options) (model.ModelWithCtx, error) {
 	// TODO: validate Options
 	v := verbose.New(opts.Verbose)
@@ -278,10 +285,13 @@ func (l *lexvec) observe(counter *modelutil.TrainCounter, clk *clock.Clock) {
 	})
 }
 
+// Save writes the trained word vectors to f in a standard text format.
 func (l *lexvec) Save(f io.Writer, typ vector.Type) error {
 	return vector.Save(f, l.corpus.Dictionary(), l.WordVector(typ), l.verbose, l.opts.LogBatch)
 }
 
+// WordVector returns the word-vector matrix. For type Agg it returns only the
+// input-side vectors; for type Single it returns the sum of word and context vectors.
 func (l *lexvec) WordVector(typ vector.Type) *matrix.Matrix {
 	var mat *matrix.Matrix
 	dic := l.corpus.Dictionary()
@@ -310,6 +320,7 @@ func (l *lexvec) WordVector(typ vector.Type) *matrix.Matrix {
 // new
 //
 
+// InsertContext sets a context that can be used to interrupt training early.
 func (l *lexvec) InsertContext(ctx context.Context) {
 	l.Ctx = ctx
 }
@@ -318,6 +329,8 @@ func (l *lexvec) InsertContext(ctx context.Context) {
 // modificaitons
 //
 
+// Reporter sends the current iteration count and a status message on ct and m
+// respectively, until l.haltupdt is closed.
 func (l *lexvec) Reporter(ct chan int, m chan string) {
 	running := true
 	for running {
@@ -331,6 +344,10 @@ func (l *lexvec) Reporter(ct chan int, m chan string) {
 	}
 }
 
+// Train loads the corpus, builds co-occurrence statistics, initializes parameters,
+// and trains the LexVec model over opts.Iter epochs. It sets up progress reporting
+// via Reporter and halts it on completion. Context cancellation is respected during
+// per-thread training to support graceful interruption.
 func (l *lexvec) Train(r io.ReadSeeker) error {
 	if l.opts.DocInMemory {
 		l.corpus = memory.New(r, l.opts.ToLower, l.opts.MaxCount, l.opts.MinCount)

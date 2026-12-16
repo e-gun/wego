@@ -12,6 +12,11 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// Package glove implements the GloVe (Global Vectors for Word Representation)
+// algorithm. It factorizes a weighted co-occurrence matrix by minimizing the
+// difference between dot products of word pairs and their logged co-occurrence
+// counts, optionally with a bias term per word. Training uses either plain SGD
+// or AdaGrad optimization.
 package glove
 
 import (
@@ -21,10 +26,17 @@ import (
 	"github.com/e-gun/wego/pkg/model/modelutil/matrix"
 )
 
+// solver defines the per-item training step for GloVe: given two word indices,
+// the co-occurrence count and its weighting coefficient, it updates the parameter
+// vectors in-place.
 type solver interface {
 	trainOne(l1, l2 int, param *matrix.Matrix, f, coef float64)
 }
 
+// stochastic implements plain SGD for the GloVe objective. Each update computes
+// the residual (dot product + biases − log co-occurrence), scales it by a fixed
+// learning rate and the weighting coefficient, then applies symmetric gradient
+// descent to both word vectors.
 type stochastic struct {
 	initlr float64
 }
@@ -52,6 +64,10 @@ func (sol *stochastic) trainOne(l1, l2 int, param *matrix.Matrix, f, coef float6
 	v2[dim] -= float32(diff)
 }
 
+// adaGrad implements AdaGrad for the GloVe objective. It maintains a per-parameter
+// accumulator of squared gradients (gradsq) and scales each update inversely by
+// the square root of that accumulator, yielding smaller steps for frequently
+// updated dimensions.
 type adaGrad struct {
 	initlr float64
 	gradsq *matrix.Matrix

@@ -12,16 +12,20 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// Package clock provides a simple stop-watch for measuring elapsed wall-clock time.
 package clock
 
 import (
 	"time"
 )
 
+// Clock records a start time so that callers can query how long has elapsed
+// since construction.
 type Clock struct {
 	start, last time.Time
 }
 
+// New creates a Clock whose start and current times are set to now.
 func New() *Clock {
 	n := time.Now()
 	return &Clock{
@@ -30,6 +34,7 @@ func New() *Clock {
 	}
 }
 
+// AllElapsed returns the total wall-clock duration since the clock was created.
 func (c *Clock) AllElapsed() time.Duration {
 	return time.Now().Sub(c.start)
 }

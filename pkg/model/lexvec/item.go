@@ -24,6 +24,9 @@ import (
 	"github.com/pkg/errors"
 )
 
+// makeItems converts the co-occurrence matrix into a map from encoded bigram
+// keys to target values. Each bigram's value is computed according to the
+// configured RelationType: PPMI, PMI, raw Collocation count, or LogCollocation.
 func (l *lexvec) makeItems(cooc *co.Cooccurrence) (map[uint64]float64, error) {
 	em := cooc.EncodedMatrix()
 	res, idx, clk := make(map[uint64]float64), 0, clock.New()
@@ -53,6 +56,9 @@ func (l *lexvec) makeItems(cooc *co.Cooccurrence) (map[uint64]float64, error) {
 	return res, nil
 }
 
+// calculateRelation computes the target value for a word pair given its co-occurrence
+// count f and the total corpus size. The Smooth parameter controls how document
+// frequency is weighted (1.0 = standard, < 1.0 reduces the effect of frequent words).
 func (l *lexvec) calculateRelation(
 	typ RelationType,
 	l1, l2 int,

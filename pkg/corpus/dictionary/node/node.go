@@ -12,17 +12,28 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// Package node defines the tree node used by the dictionary's Huffman-tree
+// construction for hierarchical softmax in word2vec. Each leaf corresponds to a
+// vocabulary item, and each internal node carries an embedding vector updated
+// during training along with the path from the root.
 package node
 
+// Node is a vertex in a Huffman tree used for hierarchical softmax during word2vec training.
+// Leaf nodes represent vocabulary items (identified by Val), while internal nodes carry
+// an embedding vector updated through gradient descent along the root-to-leaf path.
 type Node struct {
-	cache  []*Node
-	Parent *Node
-	Val    int
+	cache  []*Node // lazily-built, cached path from root to this node
+	Parent *Node   // parent in the Huffman tree; nil for the root
+	Val    int     // vocabulary index; only meaningful for leaf nodes
 
-	Code   int
-	Vector []float32
+	Code   int       // bit code along the Huffman path (0 or 1)
+	Vector []float32 // embedding vector for internal nodes, updated during training
 }
 
+// GetPath returns the slice of Nodes from the root to this node, up to at most
+// `depth` levels. The path is built lazily on the first call and cached in the
+// node for subsequent invocations. If depth exceeds the actual tree depth it is
+// clamped to the number of available ancestors plus one.
 func (n *Node) GetPath(depth int) []*Node {
 	if n.cache == nil {
 		re := func(nodes []*Node) {

@@ -12,6 +12,9 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// Package lexvec provides a cobra command for training LexVec models. LexVec
+// applies matrix factorization using window sampling and negative sampling to
+// produce improved word representations compared with standard Word2Vec.
 package lexvec
 
 import (
@@ -34,6 +37,8 @@ var (
 	vectorType vector.Type
 )
 
+// New builds the "lexvec" sub-command wired up with training options and
+// shared input/output/profiling flags.
 func New() *cobra.Command {
 	var opts lexvec.Options
 	cmd := &cobra.Command{
@@ -57,6 +62,9 @@ func fileExists(path string) bool {
 	return err == nil
 }
 
+// execute runs the LexVec training pipeline: opens the input corpus, constructs
+// a model with the supplied options, trains it via matrix factorization over
+// sampled contexts with negative sampling, and saves the resulting word vectors.
 func execute(opts lexvec.Options) error {
 	if prof {
 		f, err := os.Create("cpu.prof")

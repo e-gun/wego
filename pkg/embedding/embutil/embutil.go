@@ -12,12 +12,14 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// Package embutil provides numerical utilities for word-vector embeddings.
 package embutil
 
 import (
 	"math"
 )
 
+// Norm computes the L2 norm (Euclidean length) of a float32 vector.
 func Norm(vec []float32) float64 {
 	var n float64
 	for _, v := range vec {

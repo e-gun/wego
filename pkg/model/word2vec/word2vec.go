@@ -12,6 +12,10 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// Package word2vec implements the Word2Vec algorithm for learning word embeddings.
+// It supports both Skip-gram and CBOW model types with Negative Sampling and
+// Hierarchical Softmax optimizers. Training is parallelized across goroutines
+// with adaptive learning-rate decay.
 package word2vec
 
 import (
@@ -45,6 +49,7 @@ type atomicFloat64 struct{ v atomic.Uint64 }
 func (a *atomicFloat64) Store(f float64) { a.v.Store(math.Float64bits(f)) }
 func (a *atomicFloat64) Load() float64   { return math.Float64frombits(a.v.Load()) }
 
+// word2vec implements the model.ModelWithCtx interface for the Word2Vec algorithm.
 type word2vec struct {
 	opts Options
 
@@ -64,6 +69,7 @@ type word2vec struct {
 	Ctx     context.Context
 }
 
+// New creates a Word2Vec model with the given options applied to defaults.
 func New(opts ...ModelOption) (model.ModelWithCtx, error) {
 	options := DefaultOptions()
 	for _, fn := range opts {
@@ -73,6 +79,7 @@ func New(opts ...ModelOption) (model.ModelWithCtx, error) {
 	return NewForOptions(options)
 }
 
+// NewForOptions creates a Word2Vec model from a fully populated Options struct.
 func NewForOptions(opts Options) (model.ModelWithCtx, error) {
 	// TODO: validate Options
 	v := verbose.New(opts.Verbose)
@@ -249,10 +256,15 @@ func (w *word2vec) observe(counter *modelutil.TrainCounter, clk *clock.Clock) {
 	})
 }
 
+// Save writes the trained word vectors to w in a standard text format
+// compatible with most NLP tooling (one line per word: "word v1 v2 ... vn").
 func (w *word2vec) Save(f io.Writer, typ vector.Type) error {
 	return vector.Save(f, w.corpus.Dictionary(), w.WordVector(typ), w.verbose, w.opts.LogBatch)
 }
 
+// WordVector returns the word-vector matrix. When typ is Agg and the optimizer
+// is Negative Sampling, it returns the sum of input and context vectors (as in
+// the original word2vec). Otherwise it returns only the input vectors.
 func (w *word2vec) WordVector(typ vector.Type) *matrix.Matrix {
 	var mat *matrix.Matrix
 	dic := w.corpus.Dictionary()
@@ -281,6 +293,8 @@ func (w *word2vec) WordVector(typ vector.Type) *matrix.Matrix {
 // new
 //
 
+// InsertContext sets the context for canceling training. When the context is
+// done, active training goroutines will stop early.
 func (w *word2vec) InsertContext(ctx context.Context) {
 	w.Ctx = ctx
 }
@@ -289,6 +303,8 @@ func (w *word2vec) InsertContext(ctx context.Context) {
 // override
 //
 
+// Reporter streams iteration count and progress messages to the caller via
+// channels. It blocks until w.haltupdt receives a value (sent after training).
 func (w *word2vec) Reporter(ct chan int, m chan string) {
 	running := true
 	for running {
@@ -302,6 +318,9 @@ func (w *word2vec) Reporter(ct chan int, m chan string) {
 	}
 }
 
+// Train loads the corpus, initializes parameters, and trains the model.
+// The learning rate decays linearly from Initlr toward MinLR over training.
+// Subsampling is applied to reduce the influence of frequent words.
 func (w *word2vec) Train(r io.ReadSeeker) error {
 	if w.opts.DocInMemory {
 		w.corpus = memory.New(r, w.opts.ToLower, w.opts.MaxCount, w.opts.MinCount)

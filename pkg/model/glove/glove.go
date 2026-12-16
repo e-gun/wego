@@ -12,6 +12,11 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// Package glove implements the GloVe (Global Vectors for Word Representation)
+// algorithm. It factorizes a weighted co-occurrence matrix by minimizing the
+// difference between dot products of word pairs and their logged co-occurrence
+// counts, optionally with a bias term per word. Training runs in parallel across
+// goroutines using either plain SGD or AdaGrad optimization.
 package glove
 
 import (
@@ -36,6 +41,7 @@ import (
 	"github.com/pkg/errors"
 )
 
+// glove implements the model.ModelWithCtx interface for the GloVe algorithm.
 type glove struct {
 	opts Options
 
@@ -52,6 +58,7 @@ type glove struct {
 	Ctx     context.Context
 }
 
+// New creates a GloVe model with defaults modified by the supplied functional options.
 func New(opts ...ModelOption) (model.ModelWithCtx, error) {
 	options := DefaultOptions()
 	for _, fn := range opts {
@@ -61,6 +68,7 @@ func New(opts ...ModelOption) (model.ModelWithCtx, error) {
 	return NewForOptions(options)
 }
 
+// NewForOptions creates a GloVe model from a fully populated Options struct.
 func NewForOptions(opts Options) (model.ModelWithCtx, error) {
 	// TODO: validate Options
 	v := verbose.New(opts.Verbose)
@@ -188,10 +196,15 @@ func (g *glove) observe(counter *modelutil.TrainCounter, clk *clock.Clock) {
 	})
 }
 
+// Save writes the trained GloVe word vectors to w in a standard text format.
 func (g *glove) Save(f io.Writer, typ vector.Type) error {
 	return vector.Save(f, g.corpus.Dictionary(), g.WordVector(typ), g.verbose, g.opts.LogBatch)
 }
 
+// WordVector returns the word-vector matrix. GloVe maintains two separate
+// parameter vectors per word (w_i and w'_i); when typ is Agg it returns only
+// w_i, otherwise it returns their element-wise sum as recommended in the
+// original GloVe paper.
 func (g *glove) WordVector(typ vector.Type) *matrix.Matrix {
 	var mat *matrix.Matrix
 	dic := g.corpus.Dictionary()
@@ -219,6 +232,8 @@ func (g *glove) WordVector(typ vector.Type) *matrix.Matrix {
 // new
 //
 
+// InsertContext sets the context for canceling training. When the context is
+// done, active training goroutines will stop early.
 func (g *glove) InsertContext(ctx context.Context) {
 	g.Ctx = ctx
 }
@@ -227,6 +242,8 @@ func (g *glove) InsertContext(ctx context.Context) {
 // modifications
 //
 
+// Reporter streams iteration count and progress messages to the caller via
+// channels. It blocks until g.haltupdt receives a value (sent after training).
 func (g *glove) Reporter(ct chan int, m chan string) {
 	running := true
 	for running {
@@ -240,6 +257,9 @@ func (g *glove) Reporter(ct chan int, m chan string) {
 	}
 }
 
+// Train loads the corpus, builds a co-occurrence matrix, initializes parameters,
+// and trains the GloVe model over opts.Iter epochs. It sets up progress reporting
+// via Reporter and halts it on completion.
 func (g *glove) Train(r io.ReadSeeker) error {
 	if g.opts.DocInMemory {
 		g.corpus = memory.New(r, g.opts.ToLower, g.opts.MaxCount, g.opts.MinCount)

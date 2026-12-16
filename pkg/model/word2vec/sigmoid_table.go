@@ -12,12 +12,19 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// Package word2vec implements the Word2Vec algorithm for learning word embeddings.
+// It supports both Skip-gram and CBOW model types with Negative Sampling and
+// Hierarchical Softmax optimizers. Training is parallelized across goroutines
+// with adaptive learning-rate decay.
 package word2vec
 
 import (
 	"math"
 )
 
+// sigmoidTable caches 1000 pre-computed sigmoid values over the range [-6, 6]
+// so that training can avoid calling math.Exp on every update step. Values
+// outside this range are clamped to ±1 by the caller.
 type sigmoidTable struct {
 	expTable     []float64
 	expTableSize int

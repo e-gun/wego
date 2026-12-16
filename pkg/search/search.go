@@ -12,6 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// Package search provides nearest-neighbor lookup over a collection of word
+// embeddings using cosine similarity as the distance metric.
 package search
 
 import (
@@ -27,15 +29,19 @@ import (
 	"github.com/e-gun/wego/pkg/search/searchutil"
 )
 
-// Neighbor stores the word with cosine similarity value on the target.
+// Neighbor holds a result from a nearest-neighbor search: the matched word,
+// its rank among top-K results, and its cosine similarity score.
 type Neighbor struct {
 	Word       string
 	Rank       uint
 	Similarity float64
 }
 
+// Neighbors is an ordered collection of Neighbor results.
 type Neighbors []Neighbor
 
+// Describe prints the neighbors as a formatted table with Rank, Word, and
+// Similarity columns to standard output.
 func (neighbors Neighbors) Describe() {
 	table := make([][]string, len(neighbors))
 	for i, n := range neighbors {
@@ -59,10 +65,13 @@ func (neighbors Neighbors) Describe() {
 	writer.Render()
 }
 
+// Searcher holds a collection of embeddings and supports nearest-neighbor
+// queries against it.
 type Searcher struct {
 	Items embedding.Embeddings
 }
 
+// New creates a Searcher from the supplied embeddings after validating them.
 func New(embs ...embedding.Embedding) (*Searcher, error) {
 	if err := embedding.Embeddings(embs).Validate(); err != nil {
 		return nil, err
@@ -72,6 +81,8 @@ func New(embs ...embedding.Embedding) (*Searcher, error) {
 	}, nil
 }
 
+// SearchInternal looks up the query word within the searcher's own embeddings
+// and returns the top-K nearest neighbors excluding the query word itself.
 func (s *Searcher) SearchInternal(word string, k int) (Neighbors, error) {
 	var q embedding.Embedding
 	for _, item := range s.Items {
@@ -91,6 +102,8 @@ func (s *Searcher) SearchInternal(word string, k int) (Neighbors, error) {
 	return neighbors, nil
 }
 
+// SearchVector searches for the top-K nearest neighbors to an arbitrary float32
+// query vector that need not correspond to any word in the embedding set.
 func (s *Searcher) SearchVector(query []float32, k int) (Neighbors, error) {
 	return s.Search(embedding.Embedding{
 		Vector: query,
@@ -98,6 +111,11 @@ func (s *Searcher) SearchVector(query []float32, k int) (Neighbors, error) {
 	}, k)
 }
 
+// Search finds the top-K nearest neighbors to a query embedding using cosine
+// similarity. Optionally, words listed in ignoreWord are excluded from results,
+// which is useful for omitting the query word itself. The algorithm maintains a
+// fixed-size ordered buffer: each candidate with a score above the current
+// minimum bubbles up through the buffer, displacing lower-scoring entries.
 func (s *Searcher) Search(query embedding.Embedding, k int, ignoreWord ...string) (Neighbors, error) {
 	neighbors := make(Neighbors, k)
 
@@ -107,7 +125,7 @@ func (s *Searcher) Search(query embedding.Embedding, k int, ignoreWord ...string
 		ignoreWords[word] = 0
 	}
 
-	// Keep track of lowest similarity score.
+	// Keep track of lowest similarity score in the top-K buffer for early pruning.
 	low := .0
 	for _, item := range s.Items {
 		// Drop iteration if the word is to be ignored.
@@ -117,22 +135,22 @@ func (s *Searcher) Search(query embedding.Embedding, k int, ignoreWord ...string
 		}
 
 		score := searchutil.Cosine(query.Vector, item.Vector, query.Norm, item.Norm)
-		// ignore current word if it's similarity is below the lowest score.
+		// Only consider candidates whose similarity exceeds the current cutoff.
 		if score > low {
 			temp := Neighbor{Word: item.Word, Similarity: score}
-			// Bubble up the best match.
+			// Bubble up the best match by swapping it past lower-scoring entries.
 			for i := 0; i < len(neighbors); i++ {
 				if temp.Similarity > neighbors[i].Similarity {
 					temp, neighbors[i] = neighbors[i], temp
 					neighbors[i].Rank = uint(i) + 1
 				}
 			}
-			// # neighbors is aways sorted.
+			// The buffer is always sorted after the bubble; update the cutoff.
 			low = neighbors[len(neighbors)-1].Similarity
 		}
 	}
 
-	// Guard too few items in model.
+	// Guard too few items in model: trim unused slots at the end.
 	for i := 0; i < len(neighbors); i++ {
 		if neighbors[i].Word == "" {
 			k = i

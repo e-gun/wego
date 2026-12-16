@@ -12,6 +12,9 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// Package glove provides a cobra command for training GloVe (Global Vectors
+// for Word Representation) models on a tokenized corpus. GloVe builds word
+// vectors by factorizing a weighted log co-occurrence matrix.
 package glove
 
 import (
@@ -34,6 +37,8 @@ var (
 	vectorType vector.Type
 )
 
+// New builds the "glove" sub-command wired up with training options and
+// shared input/output/profiling flags.
 func New() *cobra.Command {
 	var opts glove.Options
 	cmd := &cobra.Command{
@@ -57,6 +62,10 @@ func fileExists(path string) bool {
 	return err == nil
 }
 
+// execute runs the GloVe training pipeline: opens the input corpus, builds a
+// co-occurrence matrix from word-context pairs, factorizes it via SGD, and
+// saves the resulting vectors. When profiling is enabled a cpu.prof file is
+// written.
 func execute(opts glove.Options) error {
 	if prof {
 		f, err := os.Create("cpu.prof")

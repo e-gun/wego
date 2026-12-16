@@ -12,6 +12,9 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// Package fs provides a file-system backed implementation of corpus.Corpus.
+// Unlike the memory package, this implementation streams word batches over a
+// channel via BatchWords, keeping memory usage bounded even for large corpora.
 package fs
 
 import (
@@ -25,18 +28,36 @@ import (
 	"github.com/e-gun/wego/pkg/util/verbose"
 )
 
+// Corpus is a file-system backed implementation of corpus.Corpus that can stream
+// word batches over a channel, making it suitable for corpora too large for RAM.
 type Corpus struct {
+	// doc is the underlying reader for the raw text input.
 	doc io.ReadSeeker
 
-	dic    *dictionary.Dictionary
-	cooc   *co.Cooccurrence
-	maxLen int
-	idoc   []int // indexed document (word IDs)
+	// dic maps words to integer IDs and tracks their frequencies.
+	dic *dictionary.Dictionary
 
+	// cooc holds co-occurrence counts built during Load (nil if not requested).
+	cooc *co.Cooccurrence
+
+	// maxLen is the total number of word tokens seen during loading.
+	maxLen int
+
+	// idoc is the indexed document used temporarily during Load for building
+	// co-occurrence statistics; it is populated in-memory only when needed.
+	idoc []int // indexed document (word IDs)
+
+	// toLower indicates whether words should be lowercased before indexing.
 	toLower bool
+
+	// filters contains predicate functions applied when streaming via BatchWords
+	// to exclude words whose frequency falls outside configured thresholds.
 	filters cpsutil.Filters
 }
 
+// New creates a file-system backed Corpus reading from r.
+// Words with frequencies above maxCount or below minCount are filtered out
+// when streaming words via BatchWords.
 func New(r io.ReadSeeker, toLower bool, maxCount, minCount int) corpus.Corpus {
 	return &Corpus{
 		doc:  r,
@@ -51,10 +72,16 @@ func New(r io.ReadSeeker, toLower bool, maxCount, minCount int) corpus.Corpus {
 	}
 }
 
+// IndexedDoc is not available for file-system backed corpora; it always returns nil.
+// Use BatchWords to stream word IDs through a channel instead, which keeps memory
+// usage bounded regardless of corpus size.
 func (c *Corpus) IndexedDoc() []int {
 	return nil
 }
 
+// BatchWords streams batches of word IDs into ch, filtering out entries whose
+// frequency falls outside the configured min/max thresholds. The channel is
+// closed when all words have been sent.
 func (c *Corpus) BatchWords(ch chan []int, batchSize int) error {
 	cursor, ids := 0, make([]int, batchSize)
 	if err := cpsutil.ReadWord(c.doc, func(word string) error {
@@ -84,18 +111,25 @@ func (c *Corpus) BatchWords(ch chan []int, batchSize int) error {
 	return nil
 }
 
+// Dictionary returns the dictionary mapping words to integer IDs.
 func (c *Corpus) Dictionary() *dictionary.Dictionary {
 	return c.dic
 }
 
+// Cooccurrence returns the co-occurrence statistics computed over the corpus.
 func (c *Corpus) Cooccurrence() *co.Cooccurrence {
 	return c.cooc
 }
 
+// Len returns the total number of word tokens in the corpus.
 func (c *Corpus) Len() int {
 	return c.maxLen
 }
 
+// Load reads words from doc, builds the dictionary and indexed document, and
+// optionally computes co-occurrence counts using the provided options. Unlike
+// the memory implementation, this version buffers word IDs in idoc during load
+// so that a parallel co-occurrence build can proceed afterwards.
 func (c *Corpus) Load(with *corpus.WithCooccurrence, verbose *verbose.Verbose, logBatch int) error {
 	// clk := clock.New()
 	if err := cpsutil.ReadWord(c.doc, func(word string) error {

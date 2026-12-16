@@ -12,6 +12,10 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// Package lexvec implements the LexVec word-embedding algorithm, which combines
+// lexical statistics with word2vec-style training to produce improved word
+// representations. Training runs in parallel across goroutines over configurable
+// epochs, with context support for early cancellation.
 package lexvec
 
 import (
@@ -21,12 +25,17 @@ import (
 	"github.com/spf13/cobra"
 )
 
+// RelationType selects the co-occurrence measure used to weight word pairs.
 type RelationType = string
 
 const (
-	PPMI           RelationType = "ppmi"
-	PMI            RelationType = "pmi"
-	Collocation    RelationType = "co"
+	// PPMI uses Positive Pointwise Mutual Information, clamping negative PMI values to zero.
+	PPMI RelationType = "ppmi"
+	// PMI uses raw Pointwise Mutual Information without clamping.
+	PMI RelationType = "pmi"
+	// Collocation uses raw co-occurrence counts directly as weights.
+	Collocation RelationType = "co"
+	// LogCollocation uses the logarithm of co-occurrence counts as weights.
 	LogCollocation RelationType = "logco"
 )
 
@@ -51,6 +60,7 @@ var (
 	defaultWindow             = 5
 )
 
+// Options holds all configurable parameters for a LexVec model.
 type Options struct {
 	BatchSize          int
 	Dim                int
@@ -72,6 +82,7 @@ type Options struct {
 	Window             int
 }
 
+// DefaultOptions returns an Options struct with recommended defaults for LexVec training.
 func DefaultOptions() Options {
 	return Options{
 		BatchSize:          defaultBatchSize,
@@ -94,6 +105,8 @@ func DefaultOptions() Options {
 		Window:             defaultWindow,
 	}
 }
+
+// LoadForCmd binds all LexVec options as flags on the given cobra command.
 func LoadForCmd(cmd *cobra.Command, opts *Options) {
 	cmd.Flags().IntVar(&opts.BatchSize, "batch", defaultBatchSize, "batch size to train")
 	cmd.Flags().IntVarP(&opts.Dim, "dim", "d", defaultDim, "dimension for word vector")
@@ -116,110 +129,134 @@ func LoadForCmd(cmd *cobra.Command, opts *Options) {
 
 }
 
+// ModelOption is a functional option for configuring a LexVec model.
 type ModelOption func(*Options)
 
+// BatchSize sets the batch size for disk-backed corpus training.
 func BatchSize(v int) ModelOption {
 	return ModelOption(func(opts *Options) {
 		opts.BatchSize = v
 	})
 }
 
+// DocInMemory configures the model to load the entire corpus into memory
+// before training, which is faster but requires more RAM.
 func DocInMemory() ModelOption {
 	return ModelOption(func(opts *Options) {
 		opts.DocInMemory = true
 	})
 }
 
+// Goroutines sets the number of parallel goroutines used during training.
 func Goroutines(v int) ModelOption {
 	return ModelOption(func(opts *Options) {
 		opts.Goroutines = v
 	})
 }
 
+// Dim sets the embedding vector dimension.
 func Dim(v int) ModelOption {
 	return ModelOption(func(opts *Options) {
 		opts.Dim = v
 	})
 }
 
+// Initlr sets the initial learning rate at the start of training.
 func Initlr(v float64) ModelOption {
 	return ModelOption(func(opts *Options) {
 		opts.Initlr = v
 	})
 }
 
+// Iter sets the number of training epochs (passes over the corpus).
 func Iter(v int) ModelOption {
 	return ModelOption(func(opts *Options) {
 		opts.Iter = v
 	})
 }
 
+// LogBatch sets the interval (in words) at which progress is logged.
 func LogBatch(v int) ModelOption {
 	return ModelOption(func(opts *Options) {
 		opts.LogBatch = v
 	})
 }
 
+// MaxCount sets the upper frequency threshold: words appearing more than this
+// many times are excluded from the vocabulary. A value of -1 disables filtering.
 func MaxCount(v int) ModelOption {
 	return ModelOption(func(opts *Options) {
 		opts.MaxCount = v
 	})
 }
 
+// MinCount sets the lower frequency threshold: words appearing fewer than this
+// many times are excluded from the vocabulary.
 func MinCount(v int) ModelOption {
 	return ModelOption(func(opts *Options) {
 		opts.MinCount = v
 	})
 }
 
+// MinLR sets the floor for the learning rate during decay.
 func MinLR(v float64) ModelOption {
 	return ModelOption(func(opts *Options) {
 		opts.MinLR = v
 	})
 }
 
+// NegativeSampleSize sets the number of negative samples drawn per positive
+// example during training.
 func NegativeSampleSize(v int) ModelOption {
 	return ModelOption(func(opts *Options) {
 		opts.NegativeSampleSize = v
 	})
 }
 
+// Relation sets the co-occurrence measure (PPMI, PMI, Collocation, or LogCollocation).
 func Relation(typ RelationType) ModelOption {
 	return ModelOption(func(opts *Options) {
 		opts.RelationType = typ
 	})
 }
 
+// Smooth sets the smoothing exponent applied to document frequency in PPMI/PMI
+// calculations (typically between 0 and 1).
 func Smooth(v float64) ModelOption {
 	return ModelOption(func(opts *Options) {
 		opts.Smooth = v
 	})
 }
 
+// SubsampleThreshold sets the threshold for subsampling frequent words.
 func SubsampleThreshold(v float64) ModelOption {
 	return ModelOption(func(opts *Options) {
 		opts.SubsampleThreshold = v
 	})
 }
 
+// ToLower normalizes all tokens to lowercase during corpus loading.
 func ToLower() ModelOption {
 	return ModelOption(func(opts *Options) {
 		opts.ToLower = true
 	})
 }
 
+// UpdateLRBatch sets the interval (in words) at which the learning rate is updated.
 func UpdateLRBatch(v int) ModelOption {
 	return ModelOption(func(opts *Options) {
 		opts.UpdateLRBatch = v
 	})
 }
 
+// Verbose enables detailed progress output during training.
 func Verbose() ModelOption {
 	return ModelOption(func(opts *Options) {
 		opts.Verbose = true
 	})
 }
 
+// Window sets the context window size (number of words on each side of the target).
 func Window(v int) ModelOption {
 	return ModelOption(func(opts *Options) {
 		opts.Window = v

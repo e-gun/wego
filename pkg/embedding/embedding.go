@@ -12,6 +12,10 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// Package embedding provides types and functions for working with word embeddings.
+// An Embedding associates a word with a dense vector representation, typically produced
+// by models like Word2Vec, GloVe, or LexVec. The Load function parses embeddings from
+// the standard text format (one word per line followed by space-separated float values).
 package embedding
 
 import (
@@ -25,6 +29,9 @@ import (
 	"github.com/e-gun/wego/pkg/embedding/embutil"
 )
 
+// Embedding represents a single word mapped to a dense vector in a continuous space.
+// The Norm field stores the pre-computed L2 norm of the vector, used for efficient
+// cosine similarity calculations during nearest-neighbor search.
 type Embedding struct {
 	Word   string
 	Dim    int
@@ -32,6 +39,7 @@ type Embedding struct {
 	Norm   float64 // keep norm as float64 for precision in cosine similarity
 }
 
+// Validate checks that the embedding has a non-empty word and consistent dimension.
 func (e Embedding) Validate() error {
 	if e.Word == "" {
 		return errors.New("Word is empty")
@@ -43,12 +51,17 @@ func (e Embedding) Validate() error {
 	return nil
 }
 
+// Embeddings is a collection of word embeddings that supports lookup and validation.
 type Embeddings []Embedding
 
+// Empty reports whether the collection contains no embeddings.
 func (embs Embeddings) Empty() bool {
 	return len(embs) == 0
 }
 
+// Find looks up an embedding by its word string. It performs a linear search
+// through the collection and returns the embedding with true if found, or a zero
+// value with false otherwise.
 func (embs Embeddings) Find(word string) (Embedding, bool) {
 	for _, emb := range embs {
 		if word == emb.Word {
@@ -58,6 +71,7 @@ func (embs Embeddings) Find(word string) (Embedding, bool) {
 	return Embedding{}, false
 }
 
+// Validate checks that all embeddings in the collection share the same dimension.
 func (embs Embeddings) Validate() error {
 	if len(embs) > 0 {
 		dim := embs[0].Dim
@@ -70,6 +84,10 @@ func (embs Embeddings) Validate() error {
 	return nil
 }
 
+// Load reads word embeddings from an io.Reader in the standard text format.
+// Each non-blank line should contain a word token followed by space-separated
+// floating-point vector components (e.g., as produced by GloVe or Word2Vec).
+// Every embedding is validated during parsing; an error aborts loading.
 func Load(r io.Reader) (Embeddings, error) {
 	var embs Embeddings
 	if err := parse(r, func(emb Embedding) error {
@@ -84,6 +102,9 @@ func Load(r io.Reader) (Embeddings, error) {
 	return embs, nil
 }
 
+// parse scans the reader line by line, skipping blank lines, and calls the
+// callback for each parsed embedding. Lines starting with a space are ignored
+// (they can appear in some word-vector file formats).
 func parse(r io.Reader, op func(Embedding) error) error {
 	s := bufio.NewScanner(r)
 	for s.Scan() {
@@ -105,6 +126,10 @@ func parse(r io.Reader, op func(Embedding) error) error {
 	return nil
 }
 
+// parseLine parses a single line of the standard word-vector text format.
+// The first whitespace-delimited token is taken as the word; all subsequent
+// tokens are parsed as float32 vector components. The L2 norm is computed
+// and stored for later cosine-similarity lookups.
 func parseLine(line string) (Embedding, error) {
 	slice := strings.Fields(line)
 	if len(slice) < 2 {
