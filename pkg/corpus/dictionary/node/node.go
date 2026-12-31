@@ -22,7 +22,7 @@ package node
 // Leaf nodes represent vocabulary items (identified by Val), while internal nodes carry
 // an embedding vector updated through gradient descent along the root-to-leaf path.
 type Node struct {
-	cache  []*Node // lazily-built, cached path from root to this node
+	cache  []*Node // pre-computed path from root to this node; computed once at tree build time
 	Parent *Node   // parent in the Huffman tree; nil for the root
 	Val    int     // vocabulary index; only meaningful for leaf nodes
 
@@ -30,35 +30,31 @@ type Node struct {
 	Vector []float32 // embedding vector for internal nodes, updated during training
 }
 
+// BuildPath fills n.cache with the path from root to this node. Must be called
+// exactly once per node after the tree is fully built and before any concurrent access.
+func (n *Node) BuildPath() {
+	if n.cache != nil {
+		return // already built
+	}
+	n.cache = make([]*Node, 0)
+	for p := n; p != nil; p = p.Parent {
+		n.cache = append(n.cache, p)
+	}
+	// Reverse in-place to get root-to-node order.
+	for i, j := 0, len(n.cache)-1; i < j; i, j = i+1, j-1 {
+		n.cache[i], n.cache[j] = n.cache[j], n.cache[i]
+	}
+}
+
 // GetPath returns the slice of Nodes from the root to this node, up to at most
-// `depth` levels. The path is built lazily on the first call and cached in the
-// node for subsequent invocations. If depth exceeds the actual tree depth it is
-// clamped to the number of available ancestors plus one.
+// `depth` levels. The path must have been pre-built via buildPath() before concurrent use.
+// If depth exceeds the actual path length it is clamped to the available length.
 func (n *Node) GetPath(depth int) []*Node {
-	if n.cache == nil {
-		re := func(nodes []*Node) {
-			for i, j := 0, len(nodes)-1; i < j; i, j = i+1, j-1 {
-				nodes[i], nodes[j] = nodes[j], nodes[i]
-			}
-		}
-		n.cache = make([]*Node, 0)
-		for p := n; p != nil; p = p.Parent {
-			n.cache = append(n.cache, p)
-		}
-		re(n.cache)
+	if len(n.cache) == 0 {
+		return n.cache
 	}
 	if depth > len(n.cache) {
 		depth = len(n.cache)
 	}
-
-	// hacky dodge for next; not sure what the consequences will be...
-	// "panic: runtime error: slice bounds out of range [:1] with capacity 0"
-	// but do note that the other panic at "pkg/model/word2vec/optimizer.go:115" is calling GetPath()
-
-	if depth == 1 && len(n.cache) == 0 {
-		n.cache = make([]*Node, 0)
-		return n.cache
-	}
-
 	return n.cache[:depth]
 }

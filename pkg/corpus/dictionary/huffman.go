@@ -60,5 +60,11 @@ func (d *Dictionary) HuffnamTree(dim int) []*node.Node {
 		nodes[idx] = merged
 	}
 
+	// Pre-build the root-to-node path for every leaf, single-threaded, before
+	// concurrent access during training.
+	for _, n := range set {
+		n.BuildPath()
+	}
+
 	return set
 }
